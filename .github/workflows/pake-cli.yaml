@@ -86,6 +86,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Inject Low-RAM WebView2 Args
+        if: inputs.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path "src-tauri" -Filter "*tauri*.json" | ForEach-Object {
+            $json = Get-Content $_.FullName -Raw | ConvertFrom-Json
+            if ($json.app -and $json.app.windows) {
+              foreach ($win in $json.app.windows) {
+                $win | Add-Member -NotePropertyName "additionalBrowserArgs" -NotePropertyValue "--renderer-process-limit=1 --js-flags=`"--max-old-space-size=96`" --disable-gpu-compositing --disable-extensions --disable-background-networking" -Force
+              }
+              $json | ConvertTo-Json -Depth 10 | Set-Content $_.FullName
+            }
+          }
+
+
       - name: Setup Node.js Environment
         uses: ./.github/actions/setup-env
         with:
