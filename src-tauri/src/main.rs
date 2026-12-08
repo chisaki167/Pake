@@ -9,7 +9,7 @@ fn main() {
         unsafe {
             std::env::set_var(
                 "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-                "--renderer-process-limit=1 --js-flags=\"--max-old-space-size=64 --optimize-for-size\" --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-extensions --disable-background-networking",
+                "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --js-flags=\"--max-old-space-size=512\" --disable-extensions --disable-background-networking",
             );
         }
         start_ram_cleaner();
@@ -49,7 +49,7 @@ fn start_ram_cleaner() {
         let target: Vec<u16> = "msedgewebview2.exe".encode_utf16().collect();
 
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(15));
+            std::thread::sleep(std::time::Duration::from_secs(180));
             unsafe {
                 let my_pid = GetCurrentProcessId();
                 K32EmptyWorkingSet(GetCurrentProcess());
