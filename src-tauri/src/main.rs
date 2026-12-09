@@ -22,6 +22,16 @@ fn main() {
         start_ram_cleaner();
     }
 
+    #[cfg(target_os = "linux")]
+    {
+        unsafe {
+            // Giảm bộ nhớ đệm và ép thu hồi RAM sớm cho nhân WebKitGTK trên Linux
+            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "0");
+            std::env::set_var("JSC_useDFGJIT", "1");
+            std::env::set_var("MALLOC_TRIM_THRESHOLD_", "65536");
+        }
+    }
+
     app_lib::run()
 }
 
