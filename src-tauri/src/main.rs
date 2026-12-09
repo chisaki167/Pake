@@ -6,10 +6,17 @@
 fn main() {
     #[cfg(target_os = "windows")]
     {
+        if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+            let shared_profile = format!("{}\\SharedWebView2Profile", local_app_data);
+            unsafe {
+                std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", shared_profile);
+            }
+        }
+
         unsafe {
             std::env::set_var(
                 "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-                "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --js-flags=\"--max-old-space-size=512\" --disable-extensions --disable-background-networking",
+                "--process-per-site --enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist --js-flags=\"--max-old-space-size=512\" --disable-extensions --disable-background-networking",
             );
         }
         start_ram_cleaner();
