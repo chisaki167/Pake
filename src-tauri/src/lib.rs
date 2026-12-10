@@ -528,122 +528,16 @@ pub fn run_app() {
     // - Secondary multi-window labels ("pake-N"): reveal if still hidden (Cmd+N).
     // start_to_tray keeps the main window hidden until the user opens it.
     {
-            {
         let page_load_revealed = startup_window_revealed.clone();
         app_builder = app_builder.on_page_load(move |webview, payload| {
             if !matches!(payload.event(), PageLoadEvent::Finished) {
                 return;
             }
+            // Skip about:blank (and other about: placeholders) used by the macOS
+            // cert-bypass path before the real target URL navigates.
             if is_placeholder_startup_url(payload.url()) {
                 return;
             }
-
-            // Tiêm thanh điều hướng nổi (Quay lại, Tiến tới, Tải lại, Google, Ô nhập URL)
-            let _ = webview.eval(r#"
-                (function () {
-                  if (window.__pakeGlobalNav || window.top !== window.self) return;
-                  window.__pakeGlobalNav = true;
-
-                  const init = () => {
-                    if (!document.body || document.getElementById('pake-global-nav')) return;
-
-                    document.addEventListener('click', (e) => {
-                      const a = e.target.closest('a[target="_blank"]');
-                      if (a) a.removeAttribute('target');
-                    }, true);
-
-                    const style = document.createElement('style');
-                    style.textContent = `
-                      #pake-global-nav {
-                        position: fixed;
-                        bottom: 14px;
-                        left: 14px;
-                        z-index: 2147483647;
-                        display: flex;
-                        align-items: center;
-                        gap: 4px;
-                        padding: 5px 8px;
-                        background: rgba(15, 23, 42, 0.88);
-                        backdrop-filter: blur(8px);
-                        border: 1px solid rgba(255, 255, 255, 0.18);
-                        border-radius: 999px;
-                        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-                        font-family: system-ui, -apple-system, sans-serif;
-                      }
-                      #pake-global-nav button {
-                        background: transparent;
-                        color: #f8fafc;
-                        border: none;
-                        padding: 4px 9px;
-                        border-radius: 999px;
-                        font-size: 13px;
-                        font-weight: 600;
-                        cursor: pointer;
-                      }
-                      #pake-global-nav button:hover {
-                        background: rgba(255, 255, 255, 0.2);
-                      }
-                      #pake-global-nav input {
-                        width: 150px;
-                        background: rgba(255, 255, 255, 0.12);
-                        border: 1px solid rgba(255, 255, 255, 0.2);
-                        border-radius: 999px;
-                        color: #fff;
-                        padding: 3px 10px;
-                        font-size: 12px;
-                        outline: none;
-                      }
-                      #pake-global-nav.mini > *:not(#pk-min) {
-                        display: none;
-                      }
-                    `;
-
-                    const nav = document.createElement('div');
-                    nav.id = 'pake-global-nav';
-                    nav.innerHTML = `
-                      <button id="pk-b" title="Quay lại">◀</button>
-                      <button id="pk-f" title="Tiến tới">▶</button>
-                      <button id="pk-r" title="Tải lại">↻</button>
-                      <button id="pk-g" title="Google">G</button>
-                      <input id="pk-u" type="text" placeholder="Nhập link hoặc tìm..." />
-                      <button id="pk-min" title="Thu gọn">✕</button>
-                    `;
-
-                    document.head.appendChild(style);
-                    document.body.appendChild(nav);
-
-                    document.getElementById('pk-b').onclick = () => history.back();
-                    document.getElementById('pk-f').onclick = () => history.forward();
-                    document.getElementById('pk-r').onclick = () => location.reload();
-                    document.getElementById('pk-g').onclick = () => location.href = 'https://google.com';
-
-                    const input = document.getElementById('pk-u');
-                    input.onkeydown = (e) => {
-                      if (e.key === 'Enter' && input.value.trim()) {
-                        let val = input.value.trim();
-                        if (!val.startsWith('http://') && !val.startsWith('https://')) {
-                          val = val.includes('.') && !val.includes(' ')
-                            ? 'https://' + val
-                            : 'https://google.com' + encodeURIComponent(val);
-                        }
-                        location.href = val;
-                      }
-                    };
-
-                    const minBtn = document.getElementById('pk-min');
-                    minBtn.onclick = () => {
-                      nav.classList.toggle('mini');
-                      minBtn.textContent = nav.classList.contains('mini') ? '☰' : '✕';
-                    };
-                  };
-
-                  if (document.readyState === 'loading') {
-                    document.addEventListener('DOMContentLoaded', init);
-                  } else {
-                    init();
-                  }
-                })();
-            "#);
 
             let label = webview.label();
             if label == "pake" {
@@ -656,6 +550,8 @@ pub fn run_app() {
                 return;
             }
 
+            // Multi-window clones (pake-1, pake-2, …) built hidden by
+            // open_additional_window_safe.
             if label.starts_with("pake-") {
                 if let Some(window) = webview.app_handle().get_webview_window(label) {
                     reveal_built_window(&window);
@@ -663,7 +559,6 @@ pub fn run_app() {
             }
         });
     }
-
 
     // Clone before setup moves the Arc into tray / shortcut / fallback handlers.
     let close_revealed = startup_window_revealed.clone();
